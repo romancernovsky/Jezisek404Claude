@@ -4,3 +4,4 @@ data/
 *.log
 .DS_Store
 public/video/*.prev.mp4
+recordings/
