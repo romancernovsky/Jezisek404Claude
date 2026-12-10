@@ -130,7 +130,11 @@ export function createServer(opts = {}) {
         const role = ['host', 'screen'].includes(asked) ? asked : 'phone';
         if (role !== 'phone' && !pinOk(url.searchParams.get('pin'))) return json(res, 401, { error: 'PIN required' });
         const cid = cidOf(url);
-        if (cid) pollers.set(`${role === 'screen' && url.searchParams.has('preview') ? 'preview' : role}:${cid}`, Date.now());
+        if (cid) {
+          const key = `${role === 'screen' && url.searchParams.has('preview') ? 'preview' : role}:${cid}`;
+          if (!pollers.has(key)) { touch(); broadcast(false); } // a new client joined: update the counters on screen/host
+          pollers.set(key, Date.now());
+        }
         return json(res, 200, viewFor(role));
       }
 

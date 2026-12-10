@@ -4,6 +4,7 @@
 //   node scripts/record-gameplay.mjs --path alarm,ai,book,sleigh --out recordings/jezisek-404.mp4
 //   ... --limit 60      stop after 60 s (quick test)
 //   ... --height 1080   output size (default 720 = 1280×720)
+//   ... --public-url https://…/   address shown under the QR code
 //
 // How it works: starts the server in-process, opens the big screen in headless Chromium,
 // captures frames via the DevTools screencast (with timestamps) and the show's own audio output
@@ -38,7 +39,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 
 // ---------------------------------------------------------------- server
-const server = createServer({ persist: false, pin: '' });
+const server = createServer({ persist: false, pin: '', publicUrl: opt('--public-url', 'https://jezisek404.cloud.run/') });
 await new Promise((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const host = (cmd, arg = {}) => fetch(`${base}/api/host/${cmd}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(arg) }).then((r) => r.json());
