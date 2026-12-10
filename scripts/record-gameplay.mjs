@@ -5,6 +5,7 @@
 //   ... --limit 60      stop after 60 s (quick test)
 //   ... --height 1080   output size (default 720 = 1280×720)
 //   ... --public-url https://…/   address shown under the QR code
+//   ... --fast          minimal waiting: short lobby, ~9 s per vote (default mimics a live room, ~34 s per vote)
 //
 // How it works: starts the server in-process, opens the big screen in headless Chromium,
 // captures frames via the DevTools screencast (with timestamps) and the show's own audio output
@@ -30,7 +31,12 @@ const WORK = path.resolve(opt('--work', path.join(path.dirname(OUT), '.capture')
 const PHONES = Number(opt('--phones', 350));
 const HEIGHT = Number(opt('--height', 720));
 const WIDTH = Math.round(HEIGHT * 16 / 9);
-const SHARES = [0.66, 0.71, 0.61, 0.68]; // winning share per decision (makes the reveal bars look real)
+const SHARES = [0.66, 0.71, 0.61, 0.68];
+// Waiting times (ms). --fast keeps only what is needed to read the question and see the reveal.
+const FAST = args.includes('--fast');
+const T = FAST
+  ? { lobbySteps: 2, lobbyStep: 900, lobbyEnd: 400, question: 1500, voting: 4000, afterVote: 400, reveal: 3600 }
+  : { lobbySteps: 7, lobbyStep: 1800, lobbyEnd: 1500, question: 4500, voting: 20000, afterVote: 2500, reveal: 7000 }; // winning share per decision (makes the reveal bars look real)
 
 fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(path.join(WORK, 'frames'), { recursive: true });
@@ -91,12 +97,12 @@ log('screen armed, recording…');
 // ---------------------------------------------------------------- lobby: phones join
 const t0 = Date.now();
 const timeUp = () => LIMIT && Date.now() - t0 > LIMIT;
-for (let k = 1; k <= 7 && !timeUp(); k++) {
-  const n = Math.round(PHONES * (k / 7) ** 0.8);
+for (let k = 1; k <= T.lobbySteps && !timeUp(); k++) {
+  const n = Math.round(PHONES * (k / T.lobbySteps) ** 0.8);
   await Promise.all([...Array(n)].map((_, i) => fetch(`${base}/api/state?cid=rescuer${String(i).padStart(4, '0')}`)));
-  await sleep(1800);
+  await sleep(T.lobbyStep);
 }
-await sleep(1500);
+await sleep(T.lobbyEnd);
 
 // ---------------------------------------------------------------- the show
 await host('start');
@@ -108,18 +114,18 @@ while (!timeUp()) {
   if (s.phase === 'decision') {
     const d = s.decision.id; const want = PATH[di]; const other = Object.keys(DECISIONS[d].options).find((o) => o !== want);
     log(`decision ${d}: audience picks "${want}"`);
-    await sleep(4500);                       // the question sinks in
+    await sleep(T.question);                 // the question sinks in
     await host('openVote');
     const total = PHONES - 10 - Math.floor(Math.random() * 30);
     const order = [...Array(total)].map((_, i) => (i < Math.round(total * SHARES[di]) ? want : other)).sort(() => Math.random() - 0.5);
-    const voteWindow = 20000;
+    const voteWindow = T.voting;
     for (let i = 0; i < total && !timeUp(); i++) {
       vote(i, order[i]);
       await sleep(voteWindow / total * (0.4 + 1.2 * (i / total)));   // fast at first, then the stragglers
     }
-    await sleep(2500);
+    await sleep(T.afterVote);
     await host('closeVote');
-    await sleep(7000);                       // drumroll + reveal
+    await sleep(T.reveal);                   // drumroll + reveal
     await host('continue');
     di++;
   }
