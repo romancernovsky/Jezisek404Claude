@@ -5,7 +5,7 @@
 //   ... --limit 60      stop after 60 s (quick test)
 //   ... --height 1080   output size (default 720 = 1280×720)
 //   ... --public-url https://…/   address shown under the QR code
-//   ... --fast          minimal waiting: short lobby, ~9 s per vote (default mimics a live room, ~34 s per vote)
+//   ... --fast          minimal waiting: short lobby, 1 s of voting (~5 s per decision) (default mimics a live room, ~34 s per vote)
 //
 // How it works: starts the server in-process, opens the big screen in headless Chromium,
 // captures frames via the DevTools screencast (with timestamps) and the show's own audio output
@@ -35,7 +35,7 @@ const SHARES = [0.66, 0.71, 0.61, 0.68];
 // Waiting times (ms). --fast keeps only what is needed to read the question and see the reveal.
 const FAST = args.includes('--fast');
 const T = FAST
-  ? { lobbySteps: 2, lobbyStep: 900, lobbyEnd: 400, question: 1500, voting: 4000, afterVote: 400, reveal: 3600 }
+  ? { lobbySteps: 2, lobbyStep: 900, lobbyEnd: 400, question: 1000, voting: 1000, afterVote: 200, reveal: 3000 }
   : { lobbySteps: 7, lobbyStep: 1800, lobbyEnd: 1500, question: 4500, voting: 20000, afterVote: 2500, reveal: 7000 }; // winning share per decision (makes the reveal bars look real)
 
 fs.rmSync(WORK, { recursive: true, force: true });
